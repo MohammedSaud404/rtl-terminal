@@ -2,6 +2,14 @@
 
 All notable changes to rtl-terminal are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- In conhost (the classic Command Prompt and PowerShell window), a word with a combining mark, such as an Arabic shadda or a Hebrew niqqud point, or with Persian's zero-width non-joiner lost the space after it, and sometimes letters, to the next word: conhost draws each of those in a cell of its own, which Claude Code doesn't count when it places the next word. There the plugin now leaves combining marks out and draws the non-joiner as a no-break space. Windows Terminal and VS Code are unchanged.
+- Punctuation that opens a Latin word also stays on the word's left after a Hebrew prefix, as in `ב-/rtl`, and after Arabic's tatweel, as in `بـ/rtl`.
+- A no-break space in a right-to-left reply no longer breaks the row there.
+
 ## [1.0.7] - 2026-10-11
 
 ### Fixed

@@ -1,10 +1,10 @@
 import type { Elements as SurfaceElements, EngineInterface, Register, RenderElement } from 'claude-code'
 
-import { LRM } from './bidi'
+import { LRM, forConhost, hasRtl } from './bidi'
 import { itemMarker, layoutRtl, parseInline, splitBlocks, writeOutLinks } from './markdown'
 import type { Block, RtlBlock, Span } from './markdown'
 import { layoutPlainText, needsPreview, previewRows } from './preview'
-import { asMode, hasHyperlinks, reorderedBy } from './target'
+import { asMode, hasHyperlinks, isConhost, reorderedBy } from './target'
 import type { Mode } from './target'
 
 // Cells the transcript keeps left of a reply's text for its `●` mark.
@@ -51,7 +51,7 @@ function gutterOf(block: RtlBlock): { text: string; isDim: boolean } {
   return { text: '', isDim: false }
 }
 
-function blockRows(els: Elements, block: RtlBlock, width: number, hasLinks: boolean) {
+function blockRows(els: Elements, block: RtlBlock, width: number, hasLinks: boolean, isOnConhost: boolean) {
   const { Box, Text } = els
   const gutter = gutterOf(block)
   const room = width - gutter.text.length
@@ -64,7 +64,7 @@ function blockRows(els: Elements, block: RtlBlock, width: number, hasLinks: bool
         ? { italic: true }
         : {}
   const rows = block.lines.flatMap(line => {
-    const spans = parseInline(line, style)
+    const spans = parseInline(isOnConhost ? forConhost(line) : line, style)
     return layoutRtl(hasLinks ? spans : writeOutLinks(spans), room)
   })
 
@@ -81,7 +81,14 @@ function blockRows(els: Elements, block: RtlBlock, width: number, hasLinks: bool
   })
 }
 
-function drawBlocks(els: Elements, blocks: Block[], width: number, isFirstOfReply: boolean, hasLinks: boolean) {
+function drawBlocks(
+  els: Elements,
+  blocks: Block[],
+  width: number,
+  isFirstOfReply: boolean,
+  hasLinks: boolean,
+  isOnConhost: boolean,
+) {
   const { Box, Markdown, Text } = els
   return (
     <Box flexDirection="row">
@@ -100,7 +107,7 @@ function drawBlocks(els: Elements, blocks: Block[], width: number, isFirstOfRepl
         }
         return (
           <Box marginTop={marginTop} flexDirection="column" alignItems="flex-end">
-            {blockRows(els, block, width, hasLinks)}
+            {blockRows(els, block, width, hasLinks, isOnConhost)}
           </Box>
         )
       })}
@@ -166,6 +173,16 @@ async function resolveHasLinks($: EngineInterface): Promise<boolean> {
   })
 }
 
+// Whether this window is conhost, which draws marks in cells of their own.
+async function resolveIsOnConhost($: EngineInterface): Promise<boolean> {
+  return isConhost({
+    os: await $.env.get('OS'),
+    wtSession: await $.env.get('WT_SESSION'),
+    termProgram: await $.env.get('TERM_PROGRAM'),
+    terminalEmulator: await $.env.get('TERMINAL_EMULATOR'),
+  })
+}
+
 export const register: Register = on => {
   // The session's settings, loaded from the plugin's store when the session
   // starts (and again on every reload); a change redraws what they shape.
@@ -173,6 +190,7 @@ export const register: Register = on => {
   let isPreviewOn = true
   let whoReorders: 'claude' | 'terminal' = 'claude'
   let hasLinks = false
+  let isOnConhost = false
   let draft = ''
 
   // Lays rows out only where Claude Code reorders them, and only when on.
@@ -185,6 +203,7 @@ export const register: Register = on => {
     if (typeof savedPreview === 'boolean') isPreviewOn = savedPreview
     whoReorders = await resolveReorderedBy($, asMode(await $.store.get('mode')))
     hasLinks = await resolveHasLinks($)
+    isOnConhost = await resolveIsOnConhost($)
     $.ui.invalidate('ui.render')
 
     await $.command.register({
@@ -266,7 +285,8 @@ export const register: Register = on => {
     if (!needsPreview(draft, e.props.bodyColumns - 4)) return next(e)
 
     const beneath = await next(e)
-    return drawBand($.ui.resolve(e), beneath, draft, e.props.bodyColumns, e.props.maxRows)
+    const text = isOnConhost ? forConhost(draft) : draft
+    return drawBand($.ui.resolve(e), beneath, text, e.props.bodyColumns, e.props.maxRows)
   })
 
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
@@ -277,14 +297,15 @@ export const register: Register = on => {
 
     const columns = e.viewport?.columns ?? 80
     const width = Math.max(20, columns - MESSAGE_GUTTER - RIGHT_MARGIN)
-    return drawBlocks($.ui.resolve(e), blocks, width, e.props.isFirstOfReply, hasLinks)
+    return drawBlocks($.ui.resolve(e), blocks, width, e.props.isFirstOfReply, hasLinks, isOnConhost)
   })
 
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     if (e.surface !== 'terminal' || !isLaidOut()) return next(e)
 
     const columns = e.viewport?.columns ?? 80
-    const text = layoutPlainText(e.props.text, Math.max(20, columns - PROMPT_ROW_CHROME))
+    const source = isOnConhost && hasRtl(e.props.text) ? forConhost(e.props.text) : e.props.text
+    const text = layoutPlainText(source, Math.max(20, columns - PROMPT_ROW_CHROME))
 
     return text === e.props.text ? next(e) : next({ ...e, props: { ...e.props, text } })
   })

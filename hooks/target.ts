@@ -54,3 +54,32 @@ export function hasHyperlinks(environment: LinkEnvironment): boolean {
   if (environment.termProgram !== undefined && LINKING_PROGRAMS.includes(environment.termProgram)) return true
   return environment.terminalEmulator === 'JetBrains-JediTerm'
 }
+
+// Whether the window is conhost, the old Windows console. It draws a
+// combining mark (Arabic harakat, Hebrew niqqud) and the zero-width
+// non-joiner in a cell of their own, where Claude Code counts none, and
+// Claude Code places each word of a laid-out row at the column it counts: so
+// there such a character pushed its word into the next one, which was drawn
+// over it.
+//
+// Windows Terminal sets WT_SESSION, VS Code TERM_PROGRAM and JetBrains'
+// terminal TERMINAL_EMULATOR; a Windows console with none of them is taken
+// for conhost. Unsure counts as conhost: a mark left out costs a diacritic,
+// while a mark drawn there costs letters.
+
+export type ConsoleEnvironment = {
+  os?: string
+  wtSession?: string
+  termProgram?: string
+  terminalEmulator?: string
+}
+
+/** Whether `environment` is conhost. */
+export function isConhost(environment: ConsoleEnvironment): boolean {
+  return (
+    environment.os === 'Windows_NT' &&
+    environment.wtSession === undefined &&
+    environment.termProgram === undefined &&
+    environment.terminalEmulator === undefined
+  )
+}

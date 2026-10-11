@@ -427,12 +427,17 @@ function splitWide(piece: Span, width: number): Span[] {
   return out
 }
 
+// White space a row may break at: all but the no-break spaces, which hold
+// the words on either side together.
+const BREAK_SPACE = /([^\S\u00A0\u2007\u202F]+)/
+const ONLY_BREAK_SPACE = /^[^\S\u00A0\u2007\u202F]+$/
+
 /** Wraps spans into rows no wider than `width` cells, breaking at spaces. */
 export function wrapSpans(spans: Span[], width: number): Span[][] {
   const room = Math.max(1, width)
   const pieces = spans.flatMap(span =>
     span.text
-      .split(/(\s+)/)
+      .split(BREAK_SPACE)
       .filter(text => text !== '')
       .map(text => ({ ...span, text })),
   )
@@ -440,13 +445,13 @@ export function wrapSpans(spans: Span[], width: number): Span[][] {
   let row: Span[] = []
   let used = 0
   const push = () => {
-    while (row.length > 0 && /^\s+$/.test(row[row.length - 1]?.text ?? '')) row.pop()
+    while (row.length > 0 && ONLY_BREAK_SPACE.test(row[row.length - 1]?.text ?? '')) row.pop()
     rows.push(merge(row))
     row = []
     used = 0
   }
   for (const piece of pieces) {
-    const isSpace = /^\s+$/.test(piece.text)
+    const isSpace = ONLY_BREAK_SPACE.test(piece.text)
     if (isSpace) {
       if (row.length === 0) continue
       const w = widthOf(piece.text)
@@ -517,8 +522,10 @@ const LRI = '\u2066'
 const PDI = '\u2069'
 
 // Punctuation that opens a Latin word: a slash command (`/rtl`), a flag
-// (`--model`), a file type (`.env`) or a path (`~/notes`, `@scope/pkg`).
-const LATIN_LEAD = /(^|[\s([{\u00ab"'])([/.\-~@#$]+)(?=[A-Za-z])/g
+// (`--model`), a file type (`.env`) or a path (`~/notes`, `@scope/pkg`),
+// also after a Hebrew prefix and its hyphen (`ב-/rtl`) or Arabic's tatweel
+// (`بـ/rtl`).
+const LATIN_LEAD = /(^|[\s([{\u00ab"']|[\u05D0-\u05EA][-\u05BE]|\u0640)([/.\-~@#$]+)(?=[A-Za-z])/g
 // Stands in for code and links when looking for those words, so punctuation
 // right after them never counts as opening one.
 const HELD_OUT = '\uFFFC'

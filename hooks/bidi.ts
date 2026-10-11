@@ -143,6 +143,24 @@ export function asEmoji(text: string): string {
     .join('')
 }
 
+// What conhost draws in a cell of its own though Claude Code counts it as
+// none: combining marks and the zero-width non-joiner. The selectors and the
+// keycap that make an emoji are kept: there they already take the cells
+// Claude Code counts.
+const CONHOST_MARK = /(?![\uFE00-\uFE0F\u20E3\u{E0100}-\u{E01EF}])[\p{Mn}\p{Me}]/gu
+const ZWNJ = /\u200C/g
+const NBSP = '\u00A0'
+
+/**
+ * `text` as conhost draws it in the cells Claude Code counts: combining marks
+ * (harakat, niqqud, accents) left out, and each zero-width non-joiner turned
+ * into a no-break space, which keeps the letters on either side apart as the
+ * non-joiner does.
+ */
+export function forConhost(text: string): string {
+  return text.replace(CONHOST_MARK, '').replace(ZWNJ, NBSP)
+}
+
 const OPENERS: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
 

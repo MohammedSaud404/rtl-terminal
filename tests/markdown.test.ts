@@ -84,6 +84,11 @@ describe('wrapSpans', () => {
     }
   })
 
+  test('never breaks a row at a no-break space', async () => {
+    const rows = wrapSpans([{ text: 'می\u00A0خواهم کتاب' }], 8)
+    expect(rows.map(r => r.map(s => s.text).join(''))).toEqual(['می\u00A0خواهم', 'کتاب'])
+  })
+
   test('cuts a word wider than the row', async () => {
     const rows = wrapSpans([{ text: 'abcdefghij' }], 4)
     expect(rows.map(r => r.map(s => s.text).join(''))).toEqual(['abcd', 'efgh', 'ij'])
@@ -124,6 +129,8 @@ describe('layoutRtl', () => {
       ['טקסט נקי (/copy) או claude --model opus', 'claude --model opus וא (/copy) יקנ טסקט'],
       ['اكتب /rtl off علشان توقفه', 'هفقوت ناشلع /rtl off بتكا'],
       ['ملف .env و ~/notes و @scope/pkg هون', 'نوه @scope/pkg و ~/notes و .env فلم'],
+      ['השתמש ב-/rtl עכשיו', 'וישכע /rtl-ב שמתשה'],
+      ['اكتب بـ/rtl off هون', 'نوه /rtl offـب بتكا'],
     ]
     for (const [line, expected] of lines) {
       expect(layoutRtl(parseInline(line), 200).map(drawn)).toEqual([expected])

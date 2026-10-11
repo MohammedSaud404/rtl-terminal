@@ -132,6 +132,7 @@ Not yet. Those surfaces need a text-direction option in the plugin API, which ha
 ## Known limitations
 
 - Windows Terminal doesn't draw the zero-width non-joiner (ZWNJ), so Persian words like «می‌کند» show as «میکند».
+- conhost (the classic Command Prompt and PowerShell window) draws each combining mark in a cell of its own, which Claude Code doesn't count. There the plugin leaves out harakat, niqqud and other combining marks, and draws the ZWNJ as a space, so «می‌کند» shows as «می کند».
 - Right-to-left text nested inside English code inside a right-to-left paragraph is approximated, since Claude Code reorders with two levels only.
 - Claude Code's plugin API is in early access, and future versions may need updates to this plugin.
 
