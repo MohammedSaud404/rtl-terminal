@@ -2,10 +2,12 @@
 
 All notable changes to rtl-terminal are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.8] - 2026-12-17
 
 ### Fixed
 
+- From Claude Code 2.1.348, replies, the draft preview and your prompts showed `<U+200F><U+200E>` around numbers and Latin words: Claude Code now draws every direction mark (RLM, LRM, the isolates) as text. There the plugin writes no mark any more. A reply's or the preview's row is drawn as pieces side by side, in the order the eye meets them, and Claude Code turns each right-to-left piece on its own. In your prompt rows, which take plain text only, brackets are written mirrored where the row reads right to left, and punctuation that opens a Latin word (`/rtl`, `--model`, `~/notes`) is written after the word, where the algorithm draws it on the word's left. Up to 2.1.347 the plugin pins rows with marks as before. Checked on 2.1.347 and 2.1.351.
+- In conhost, a prompt with a combining mark is left as typed: rewriting its row made Claude Code redraw the changed cells a row too low.
 - In conhost (the classic Command Prompt and PowerShell window), a word with a combining mark, such as an Arabic shadda or a Hebrew niqqud point, or with Persian's zero-width non-joiner lost the space after it, and sometimes letters, to the next word: conhost draws each of those in a cell of its own, which Claude Code doesn't count when it places the next word. There the plugin now leaves combining marks out and draws the non-joiner as a no-break space. Windows Terminal and VS Code are unchanged.
 - Punctuation that opens a Latin word also stays on the word's left after a Hebrew prefix, as in `ב-/rtl`, and after Arabic's tatweel, as in `بـ/rtl`.
 - A no-break space in a right-to-left reply no longer breaks the row there.
@@ -88,6 +90,7 @@ The first release.
 - `/rtl`, `/rtl on|off` and `/rtl mode auto|claude|terminal`, remembered across sessions.
 - Automatic detection of where Claude Code reorders RTL text itself (Windows Terminal, conhost, VS Code's terminal); the plugin steps aside in other terminals.
 
+[1.0.8]: https://github.com/MohammedSaud404/rtl-terminal/releases/tag/rtl-terminal--v1.0.8
 [1.0.7]: https://github.com/MohammedSaud404/rtl-terminal/releases/tag/rtl-terminal--v1.0.7
 [1.0.6]: https://github.com/MohammedSaud404/rtl-terminal/releases/tag/rtl-terminal--v1.0.6
 [1.0.5]: https://github.com/MohammedSaud404/rtl-terminal/releases/tag/rtl-terminal--v1.0.5

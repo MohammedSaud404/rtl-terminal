@@ -221,3 +221,54 @@ export function resolveRtl(text: string): { levels: Uint8Array; mirrors: Map<num
   const embedding = getEmbeddingLevels(text, 'rtl')
   return { levels: embedding.levels, mirrors: getMirroredCharactersMap(text, embedding.levels) }
 }
+
+/**
+ * `text` written so that a renderer that reorders it by the Unicode
+ * Bidirectional Algorithm, its direction taken from its first strong letter,
+ * and mirrors nothing, draws it as the algorithm with mirroring would: each
+ * character drawn mirrored written as its mirror. Where writing them so
+ * pairs the brackets differently and so moves them, `text` comes back as it
+ * is, its order right and only those glyphs facing the other way.
+ */
+/**
+ * The levels the full Unicode Bidirectional Algorithm gives each UTF-16 unit
+ * of `text`, its direction taken from its first strong letter, and the
+ * characters those levels draw mirrored.
+ */
+export function resolveAuto(text: string): { levels: Uint8Array; mirrors: Map<number, string> } {
+  const levels = getEmbeddingLevels(text).levels
+  return { levels, mirrors: getMirroredCharactersMap(text, levels) }
+}
+
+export function mirroredAsDrawn(text: string): string {
+  const levels = getEmbeddingLevels(text).levels
+  const mirrors = getMirroredCharactersMap(text, levels)
+  if (mirrors.size === 0) return text
+  const chars = text.split('')
+  const wanted = visualOrder(chars.map((ch, i) => mirrors.get(i) ?? ch), levels)
+  const written = chars.map((ch, i) => mirrors.get(i) ?? ch).join('')
+  const drawn = visualOrder(written.split(''), getEmbeddingLevels(written).levels)
+  return drawn === wanted ? written : text
+}
+
+// Rule L2: the characters in the order the eye meets them, left to right.
+export function visualOrder(chars: string[], levels: Uint8Array): string {
+  const out = [...chars]
+  const order = out.map((_, i) => i)
+  const highest = Math.max(0, ...levels)
+  const lowestOdd = Math.min(...levels) % 2 === 1 ? Math.min(...levels) : Math.min(...levels) + 1
+  for (let k = highest; k >= lowestOdd; k--) {
+    let i = 0
+    while (i < order.length) {
+      if ((levels[order[i] ?? 0] ?? 0) < k) {
+        i++
+        continue
+      }
+      let j = i
+      while (j < order.length && (levels[order[j] ?? 0] ?? 0) >= k) j++
+      order.splice(i, j - i, ...order.slice(i, j).reverse())
+      i = j
+    }
+  }
+  return order.map(i => chars[i] ?? '').join('')
+}

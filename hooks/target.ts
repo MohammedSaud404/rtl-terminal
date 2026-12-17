@@ -83,3 +83,24 @@ export function isConhost(environment: ConsoleEnvironment): boolean {
     environment.terminalEmulator === undefined
   )
 }
+
+// How a laid-out row reaches Claude Code's renderer. Up to 2.1.347 it honors
+// RLM and LRM, so a row goes out as one Text, each run pinned between marks
+// (`marks`). From 2.1.348 it draws every direction mark as text (`<U+200F>`),
+// so a row goes out as Texts side by side in visual order, with no mark
+// (`pieces`). A build that can't say its version is older than both.
+export type Drawing = 'marks' | 'pieces'
+
+const FIRST_WITHOUT_MARKS = [2, 1, 348]
+
+/** How rows are drawn for Claude Code `version` (`2.1.351`). */
+export function drawingFor(version: string | undefined): Drawing {
+  const parts = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '')
+  if (!parts) return 'marks'
+  for (let i = 0; i < 3; i++) {
+    const have = Number(parts[i + 1])
+    const first = FIRST_WITHOUT_MARKS[i] ?? 0
+    if (have !== first) return have > first ? 'pieces' : 'marks'
+  }
+  return 'pieces'
+}

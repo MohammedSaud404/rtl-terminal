@@ -133,6 +133,7 @@ Not yet. Those surfaces need a text-direction option in the plugin API, which ha
 
 - Windows Terminal doesn't draw the zero-width non-joiner (ZWNJ), so Persian words like «می‌کند» show as «میکند».
 - conhost (the classic Command Prompt and PowerShell window) draws each combining mark in a cell of its own, which Claude Code doesn't count. There the plugin leaves out harakat, niqqud and other combining marks, and draws the ZWNJ as a space, so «می‌کند» shows as «می کند».
+- In conhost, a prompt with harakat or other combining marks can leave a stray row of its brackets under it in the transcript, when the rows above the input box change while you type or send it (the draft's preview appearing or going away). Claude Code counts those marks as no cell while conhost gives each one a cell, so it redraws the wrong row. There the plugin leaves such a prompt's row as typed. Windows Terminal and VS Code are not affected.
 - Right-to-left text nested inside English code inside a right-to-left paragraph is approximated, since Claude Code reorders with two levels only.
 - Claude Code's plugin API is in early access, and future versions may need updates to this plugin.
 

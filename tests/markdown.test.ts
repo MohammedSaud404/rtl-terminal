@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { RLM, widthOf } from '../hooks/bidi'
+import { LRM, RLM, widthOf } from '../hooks/bidi'
 import { itemMarker, layoutRtl, parseInline, prepareSpans, splitBlocks, wrapSpans, writeOutLinks } from '../hooks/markdown'
 
 import { drawn } from './draw'
@@ -147,13 +147,24 @@ describe('layoutRtl', () => {
     }
   })
 
-  test('wraps to the width, every row opening with RLM', async () => {
+  test('wraps to the width, with no direction mark in any row', async () => {
     const rows = layoutRtl(parseInline('كلمة Google Mobile Ads كلمة كلمة'), 12)
     for (const row of rows) {
-      expect(row[0]?.text.startsWith(RLM)).toBe(true)
-      expect(widthOf(row.map(s => s.text).join(''))).toBeLessThanOrEqual(12)
+      const text = row.map(s => s.text).join('')
+      expect(text.includes(RLM) || text.includes(LRM)).toBe(false)
+      expect(widthOf(text)).toBeLessThanOrEqual(12)
     }
     expect(rows.map(drawn)).toEqual(['Google ةملك', 'Mobile Ads', 'ةملك ةملك'])
+  })
+
+  test('with marks (Claude Code up to 2.1.347), opens every row with RLM and draws the same', async () => {
+    const rows = layoutRtl(parseInline('كلمة Google Mobile Ads كلمة كلمة'), 12, 'marks')
+    for (const row of rows) expect(row[0]?.text.startsWith(RLM)).toBe(true)
+    // Drawn as one Text, the marks honored as strong characters, then unseen.
+    const asOneText = rows.map(row =>
+      drawn([{ text: row.map(s => s.text).join('') }]).replace(/[\u200E\u200F]/g, ''),
+    )
+    expect(asOneText).toEqual(['Google ةملك', 'Mobile Ads', 'ةملك ةملك'])
   })
 })
 
